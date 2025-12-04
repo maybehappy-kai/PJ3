@@ -101,7 +101,13 @@ def inferenceByEnumeration(bayesNet: bn, queryVariables: List[str], evidenceDict
     eliminationVariables = (bayesNet.variablesSet() - evidenceVariablesSet) - queryVariablesSet
 
     "*** YOUR CODE HERE ***"
-    raiseNotDefined()
+    factors = bayesNet.getAllCPTsWithEvidence(evidenceDict)
+    joinedFactor = joinFactors(factors)
+
+    for var in eliminationVariables:
+        joinedFactor = eliminate(joinedFactor, var)
+
+    return normalize(joinedFactor)
     "*** END YOUR CODE HERE ***"
 
 ########### ########### ###########
@@ -159,7 +165,15 @@ def inferenceByVariableEliminationWithCallTracking(callTrackingList=None):
             eliminationOrder = sorted(list(eliminationVariables))
 
         "*** YOUR CODE HERE ***"
-        raiseNotDefined()
+        factors = bayesNet.getAllCPTsWithEvidence(evidenceDict)
+
+        for var in eliminationOrder:
+            factors, joinedFactor = joinFactorsByVariable(factors, var)
+            eliminatedFactor = eliminate(joinedFactor, var)
+            factors.append(eliminatedFactor)
+
+        finalFactor = joinFactors(factors)
+        return normalize(finalFactor)
         "*** END YOUR CODE HERE ***"
 
     return inferenceByVariableElimination
