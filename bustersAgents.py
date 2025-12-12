@@ -149,5 +149,35 @@ class GreedyBustersAgent(BustersAgent):
             [beliefs for i, beliefs in enumerate(self.ghostBeliefs)
              if livingGhosts[i+1]]
         "*** YOUR CODE HERE ***"
-        raiseNotDefined()
+        # 1. 找到距离最近的幽灵的最可能位置
+        closestGhostPos = None
+        minGhostDist = float('inf')
+
+        for beliefs in livingGhostPositionDistributions:
+            # 获取该幽灵最可能的位置
+            mostLikelyPos = beliefs.argMax()
+            # 计算到该位置的迷宫距离
+            dist = self.distancer.getDistance(pacmanPosition, mostLikelyPos)
+            if dist < minGhostDist:
+                minGhostDist = dist
+                closestGhostPos = mostLikelyPos
+
+        # 如果没有存活的幽灵（通常不会发生，除非游戏已结束），直接停止
+        if closestGhostPos is None:
+            return Directions.STOP
+
+        # 2. 选择能最快接近该幽灵的动作
+        bestAction = Directions.STOP
+        minActionDist = float('inf')
+
+        for action in legal:
+            # 获取执行该动作后的位置
+            successorPos = Actions.getSuccessor(pacmanPosition, action)
+            # 计算后续位置到目标幽灵的距离
+            dist = self.distancer.getDistance(successorPos, closestGhostPos)
+            if dist < minActionDist:
+                minActionDist = dist
+                bestAction = action
+
+        return bestAction
         "*** END YOUR CODE HERE ***"

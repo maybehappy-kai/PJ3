@@ -313,7 +313,11 @@ class DiscreteDistribution(dict):
         {}
         """
         "*** YOUR CODE HERE ***"
-        raiseNotDefined()
+        total = self.total()
+        if total == 0:
+            return
+        for key in self.keys():
+            self[key] /= total
         "*** END YOUR CODE HERE ***"
 
     def sample(self):
@@ -338,7 +342,14 @@ class DiscreteDistribution(dict):
         0.0
         """
         "*** YOUR CODE HERE ***"
-        raiseNotDefined()
+        import random
+        r = random.random() * self.total()
+        running_sum = 0
+        for key, value in self.items():
+            running_sum += value
+            if r < running_sum:
+                return key
+        return list(self.keys())[-1]
         "*** END YOUR CODE HERE ***"
 
 
@@ -413,7 +424,20 @@ class InferenceModule:
         Return the probability P(noisyDistance | pacmanPosition, ghostPosition).
         """
         "*** YOUR CODE HERE ***"
-        raiseNotDefined()
+        # 处理监狱的特殊情况
+        if ghostPosition == jailPosition:
+            if noisyDistance is None:
+                return 1.0
+            else:
+                return 0.0
+
+        # 如果幽灵不在监狱但观测值为None（虽然不太可能发生，但作为防御性编程），概率为0
+        if noisyDistance is None:
+            return 0.0
+
+        # 计算真实距离并获取观测概率
+        trueDistance = manhattanDistance(pacmanPosition, ghostPosition)
+        return busters.getObservationProbability(noisyDistance, trueDistance)
         "*** END YOUR CODE HERE ***"
 
     def setGhostPosition(self, gameState, ghostPosition, index):
@@ -526,7 +550,14 @@ class ExactInference(InferenceModule):
         position is known.
         """
         "*** YOUR CODE HERE ***"
-        raiseNotDefined()
+        pacmanPosition = gameState.getPacmanPosition()
+        jailPosition = self.getJailPosition()
+
+        for p in self.allPositions:
+            # 计算在该位置产生当前观测值的概率 P(Observation | GhostPosition)
+            probability = self.getObservationProb(observation, pacmanPosition, p, jailPosition)
+            # 更新信念分布: P(GhostPosition | Observation) ∝ P(Observation | GhostPosition) * P(GhostPosition)
+            self.beliefs[p] = self.beliefs[p] * probability
         "*** END YOUR CODE HERE ***"
         self.beliefs.normalize()
     
@@ -544,7 +575,16 @@ class ExactInference(InferenceModule):
         current position is known.
         """
         "*** YOUR CODE HERE ***"
-        raiseNotDefined()
+        newBeliefs = DiscreteDistribution()
+        for oldPos in self.allPositions:
+            oldProb = self.beliefs[oldPos]
+            # 优化：如果旧位置的概率为0，则无需计算其转移，节省时间
+            if oldProb > 0:
+                newPosDist = self.getPositionDistribution(gameState, oldPos)
+                for newPos, prob in newPosDist.items():
+                    newBeliefs[newPos] += oldProb * prob
+
+        self.beliefs = newBeliefs
         "*** END YOUR CODE HERE ***"
 
     def getBeliefDistribution(self):
